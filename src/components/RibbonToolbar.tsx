@@ -74,6 +74,7 @@ import {
   type ViewMode,
 } from '@/types/document';
 import FontPicker from '@/components/FontPicker';
+import FloatingPopover from '@/components/ui/FloatingPopover';
 import { buildCssFontStack, ensureFontLoaded } from '@/lib/fonts';
 import { ZWNJ } from '@/lib/persian';
 
@@ -171,8 +172,10 @@ function IconBtn({
       type="button"
       disabled={disabled}
       title={title}
+      aria-label={title}
+      aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded-sm p-1 transition-colors disabled:opacity-40 ${
+      className={`inline-flex items-center justify-center rounded-sm p-1 transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A] ${
         active
           ? 'bg-[#CDE1F7] dark:bg-[#2B579A]/50 text-[#1E3F72] dark:text-blue-200 ring-1 ring-[#9BBCE4]'
           : 'text-[#333333] dark:text-slate-200 hover:bg-[#E1EBF7] dark:hover:bg-slate-700'
@@ -200,8 +203,10 @@ function LargeBtn({
     <button
       type="button"
       title={title || label}
+      aria-label={title || label}
+      aria-pressed={active}
       onClick={onClick}
-      className={`flex flex-col items-center justify-center gap-1 rounded-sm px-2 py-1 text-[10.5px] leading-tight min-w-[46px] h-[60px] transition-colors ${
+      className={`flex flex-col items-center justify-center gap-1 rounded-sm px-2 py-1 text-[10.5px] leading-tight min-w-[46px] h-[60px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A] ${
         active
           ? 'bg-[#CDE1F7] dark:bg-[#2B579A]/50 text-[#1E3F72] dark:text-blue-200 ring-1 ring-[#9BBCE4]'
           : 'text-[#262626] dark:text-slate-200 hover:bg-[#E1EBF7] dark:hover:bg-slate-700'
@@ -229,6 +234,11 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
   } = props;
 
   const imgInputRef = useRef<HTMLInputElement>(null);
+  const highlightBtnRef = useRef<HTMLButtonElement>(null);
+  const textColorBtnRef = useRef<HTMLButtonElement>(null);
+  const lineSpacingBtnRef = useRef<HTMLButtonElement>(null);
+  const tableBtnRef = useRef<HTMLDivElement>(null);
+  const shapeBtnRef = useRef<HTMLDivElement>(null);
   const [showTextColor, setShowTextColor] = useState(false);
   const [showHighlight, setShowHighlight] = useState(false);
   const [showTablePicker, setShowTablePicker] = useState(false);
@@ -452,13 +462,17 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                   {/* Highlight Color Picker */}
                   <div className="relative">
                     <button
+                      ref={highlightBtnRef}
                       type="button"
+                      aria-haspopup="true"
+                      aria-expanded={showHighlight}
+                      aria-label="رنگ هایلایت متن"
                       onClick={() => {
                         setShowHighlight((v) => !v);
                         setShowTextColor(false);
                       }}
                       title="هایلایت متن"
-                      className="flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-[#E1EBF7] dark:hover:bg-slate-700"
+                      className="flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-[#E1EBF7] dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A]"
                     >
                       <div className="flex flex-col items-center">
                         <Highlighter className="h-3.5 w-3.5" />
@@ -472,8 +486,17 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                       </div>
                       <ChevronDown className="h-2.5 w-2.5 text-slate-500" />
                     </button>
-                    {showHighlight && (
-                      <div className="absolute right-0 top-full z-50 mt-1 grid grid-cols-4 gap-1 rounded border border-slate-300 bg-white dark:bg-slate-800 p-1.5 shadow-lg w-36">
+                    <FloatingPopover
+                      open={showHighlight}
+                      anchorRef={highlightBtnRef}
+                      onClose={() => setShowHighlight(false)}
+                      minWidth={160}
+                      maxWidth={190}
+                      ariaLabel="انتخاب رنگ هایلایت"
+                      className="p-2"
+                    >
+                      <div className="mb-1.5 text-[10.5px] font-semibold text-slate-500">رنگ هایلایت متن:</div>
+                      <div className="grid grid-cols-4 gap-1.5">
                         {HIGHLIGHT_COLORS.map((c) => (
                           <button
                             key={c}
@@ -487,7 +510,7 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                               }
                               setShowHighlight(false);
                             }}
-                            className="h-5 w-full rounded border border-slate-300 text-[9px]"
+                            className="h-6 w-full rounded border border-slate-300 hover:scale-105 transition-transform text-xs"
                             style={{ backgroundColor: c === 'transparent' ? '#ffffff' : c }}
                             title={c === 'transparent' ? 'حذف هایلایت' : c}
                           >
@@ -495,19 +518,23 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                           </button>
                         ))}
                       </div>
-                    )}
+                    </FloatingPopover>
                   </div>
 
                   {/* Text Color Picker */}
                   <div className="relative">
                     <button
+                      ref={textColorBtnRef}
                       type="button"
+                      aria-haspopup="true"
+                      aria-expanded={showTextColor}
+                      aria-label="رنگ متن"
                       onClick={() => {
                         setShowTextColor((v) => !v);
                         setShowHighlight(false);
                       }}
                       title="رنگ متن"
-                      className="flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-[#E1EBF7] dark:hover:bg-slate-700"
+                      className="flex items-center gap-0.5 rounded-sm px-1 py-0.5 hover:bg-[#E1EBF7] dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A]"
                     >
                       <div className="flex flex-col items-center">
                         <Type className="h-3.5 w-3.5" />
@@ -518,23 +545,34 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                       </div>
                       <ChevronDown className="h-2.5 w-2.5 text-slate-500" />
                     </button>
-                    {showTextColor && (
-                      <div className="absolute right-0 top-full z-50 mt-1 rounded border border-slate-300 bg-white dark:bg-slate-800 p-2 shadow-lg w-44 space-y-1.5">
-                        <div className="grid grid-cols-6 gap-1">
-                          {TEXT_COLORS.map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              onClick={() => {
-                                setActiveColor(c);
-                                editor?.chain().focus().setColor(c).run();
-                                setShowTextColor(false);
-                              }}
-                              className="h-5 w-5 rounded border border-slate-300"
-                              style={{ backgroundColor: c }}
-                            />
-                          ))}
-                        </div>
+                    <FloatingPopover
+                      open={showTextColor}
+                      anchorRef={textColorBtnRef}
+                      onClose={() => setShowTextColor(false)}
+                      minWidth={190}
+                      maxWidth={220}
+                      ariaLabel="انتخاب رنگ متن"
+                      className="p-2.5 space-y-2"
+                    >
+                      <div className="text-[10.5px] font-semibold text-slate-500">رنگ متن:</div>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {TEXT_COLORS.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => {
+                              setActiveColor(c);
+                              editor?.chain().focus().setColor(c).run();
+                              setShowTextColor(false);
+                            }}
+                            className="h-5 w-5 rounded border border-slate-300 hover:scale-110 transition-transform"
+                            style={{ backgroundColor: c }}
+                            title={c}
+                          />
+                        ))}
+                      </div>
+                      <label className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-700 text-[10.5px] text-slate-600 dark:text-slate-300">
+                        <span>رنگ دلخواه:</span>
                         <input
                           type="color"
                           value={activeColor}
@@ -542,10 +580,10 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                             setActiveColor(e.target.value);
                             editor?.chain().focus().setColor(e.target.value).run();
                           }}
-                          className="h-6 w-full cursor-pointer rounded border"
+                          className="h-6 w-12 cursor-pointer rounded border"
                         />
-                      </div>
-                    )}
+                      </label>
+                    </FloatingPopover>
                   </div>
 
                   {/* Letter Spacing */}
@@ -685,56 +723,69 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                   {/* Line & Paragraph Spacing Dropdown */}
                   <div className="relative">
                     <button
+                      ref={lineSpacingBtnRef}
                       type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={showLineSpacingMenu}
                       onClick={() => setShowLineSpacingMenu((v) => !v)}
                       title="فاصله خطوط و فاصله قبل/بعد پاراگراف"
-                      className="flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[10.5px] hover:bg-[#E1EBF7] dark:hover:bg-slate-700"
+                      className="flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[10.5px] hover:bg-[#E1EBF7] dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A]"
                     >
                       <span>فاصله خطوط</span>
                       <ChevronDown className="h-2.5 w-2.5" />
                     </button>
-                    {showLineSpacingMenu && (
-                      <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded border border-slate-300 bg-white dark:bg-slate-800 p-1.5 shadow-lg text-xs space-y-1">
-                        <div className="px-2 py-0.5 text-[10px] font-semibold text-slate-400">
-                          فاصله خطوط (Line Height):
-                        </div>
-                        {['1.15', '1.5', '1.8', '2.0', '2.5'].map((lh) => (
-                          <button
-                            key={lh}
-                            type="button"
-                            onClick={() => {
-                              editor?.chain().focus().setLineHeight(lh).run();
-                              setShowLineSpacingMenu(false);
-                            }}
-                            className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-700"
-                          >
-                            فاصله {lh} برابر
-                          </button>
-                        ))}
-                        <div className="border-t border-slate-200 dark:border-slate-700 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              editor?.chain().focus().setParagraphSpacing('10pt', '10pt').run();
-                              setShowLineSpacingMenu(false);
-                            }}
-                            className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-700"
-                          >
-                            افزودن فاصله قبل و بعد پاراگراف
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              editor?.chain().focus().setParagraphSpacing('0pt', '0pt').run();
-                              setShowLineSpacingMenu(false);
-                            }}
-                            className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-700"
-                          >
-                            حذف فاصله قبل و بعد پاراگراف
-                          </button>
-                        </div>
+                    <FloatingPopover
+                      open={showLineSpacingMenu}
+                      anchorRef={lineSpacingBtnRef}
+                      onClose={() => setShowLineSpacingMenu(false)}
+                      minWidth={195}
+                      maxWidth={220}
+                      role="menu"
+                      ariaLabel="فاصله خطوط و پاراگراف"
+                      className="p-1.5 text-xs space-y-1"
+                    >
+                      <div className="px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                        فاصله خطوط (Line Height):
                       </div>
-                    )}
+                      {['1.15', '1.5', '1.8', '2.0', '2.5'].map((lh) => (
+                        <button
+                          key={lh}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            editor?.chain().focus().setLineHeight(lh).run();
+                            setShowLineSpacingMenu(false);
+                          }}
+                          className="block w-full rounded px-2 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                        >
+                          فاصله {lh} برابر
+                        </button>
+                      ))}
+                      <div className="border-t border-slate-200 dark:border-slate-700 pt-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            editor?.chain().focus().setParagraphSpacing('10pt', '10pt').run();
+                            setShowLineSpacingMenu(false);
+                          }}
+                          className="block w-full rounded px-2 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                        >
+                          افزودن فاصله قبل و بعد پاراگراف
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            editor?.chain().focus().setParagraphSpacing('0pt', '0pt').run();
+                            setShowLineSpacingMenu(false);
+                          }}
+                          className="block w-full rounded px-2 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                        >
+                          حذف فاصله قبل و بعد پاراگراف
+                        </button>
+                      </div>
+                    </FloatingPopover>
                   </div>
 
                   {/* Paragraph Shading */}
@@ -856,46 +907,54 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
 
             {/* Table Group (including dynamic Table editing tools when inside a table!) */}
             <RibbonGroup title="جدول">
-              <div className="relative">
+              <div ref={tableBtnRef} className="relative">
                 <LargeBtn
                   icon={<TableIcon className="h-5 w-5 text-[#2B579A]" />}
                   label="درج جدول"
+                  active={showTablePicker}
                   onClick={() => setShowTablePicker((v) => !v)}
                 />
-                {showTablePicker && (
-                  <div className="absolute right-0 top-full z-50 mt-1 rounded border border-slate-300 bg-white dark:bg-slate-900 p-2.5 shadow-xl w-52">
-                    <div className="mb-1.5 text-center text-[11px] font-semibold">
-                      جدول {tableHover.r} سطر × {tableHover.c} ستون
-                    </div>
-                    <div className="grid grid-cols-6 gap-1" dir="ltr">
-                      {Array.from({ length: 36 }, (_, i) => {
-                        const r = Math.floor(i / 6) + 1;
-                        const c = (i % 6) + 1;
-                        const active = r <= tableHover.r && c <= tableHover.c;
-                        return (
-                          <button
-                            key={i}
-                            type="button"
-                            onMouseEnter={() => setTableHover({ r, c })}
-                            onClick={() => {
-                              editor
-                                ?.chain()
-                                .focus()
-                                .insertTable({ rows: r, cols: c, withHeaderRow: true })
-                                .run();
-                              setShowTablePicker(false);
-                            }}
-                            className={`h-5 w-6 rounded-xs border ${
-                              active
-                                ? 'border-[#2B579A] bg-blue-200 dark:bg-blue-800'
-                                : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800'
-                            }`}
-                          />
-                        );
-                      })}
-                    </div>
+                <FloatingPopover
+                  open={showTablePicker}
+                  anchorRef={tableBtnRef}
+                  onClose={() => setShowTablePicker(false)}
+                  minWidth={220}
+                  maxWidth={240}
+                  ariaLabel="انتخاب ابعاد جدول"
+                  className="p-3"
+                >
+                  <div className="mb-2 text-center text-xs font-semibold text-[#2B579A]">
+                    جدول {tableHover.r} سطر × {tableHover.c} ستون
                   </div>
-                )}
+                  <div className="grid grid-cols-6 gap-1" dir="ltr">
+                    {Array.from({ length: 36 }, (_, i) => {
+                      const r = Math.floor(i / 6) + 1;
+                      const c = (i % 6) + 1;
+                      const active = r <= tableHover.r && c <= tableHover.c;
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-label={`درج جدول ${r} در ${c}`}
+                          onMouseEnter={() => setTableHover({ r, c })}
+                          onClick={() => {
+                            editor
+                              ?.chain()
+                              .focus()
+                              .insertTable({ rows: r, cols: c, withHeaderRow: true })
+                              .run();
+                            setShowTablePicker(false);
+                          }}
+                          className={`h-6 w-7 rounded-xs border transition-colors ${
+                            active
+                              ? 'border-[#2B579A] bg-blue-200 dark:bg-blue-800'
+                              : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                </FloatingPopover>
               </div>
 
               {inTable && (
@@ -969,66 +1028,79 @@ export default function RibbonToolbar(props: RibbonToolbarProps) {
                 label="تصویر"
                 onClick={() => imgInputRef.current?.click()}
               />
-              <div className="relative">
+              <div ref={shapeBtnRef} className="relative">
                 <LargeBtn
                   icon={<Shapes className="h-5 w-5 text-[#2B579A]" />}
                   label="اشکال"
+                  active={showShapeMenu}
                   onClick={() => setShowShapeMenu((v) => !v)}
                 />
-                {showShapeMenu && (
-                  <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded border border-slate-300 bg-white dark:bg-slate-900 p-1.5 shadow-xl text-xs space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editor?.chain().focus().insertShape('rectangle', '#e8eef7', '#2B579A', 'کادر مستطیلی').run();
-                        setShowShapeMenu(false);
-                      }}
-                      className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      مستطیل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editor?.chain().focus().insertShape('rounded', '#ecfdf5', '#047857', 'کادر گرد').run();
-                        setShowShapeMenu(false);
-                      }}
-                      className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      مستطیل گوشه‌گرد
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editor?.chain().focus().insertShape('circle', '#fef3c7', '#d97706', 'دایره').run();
-                        setShowShapeMenu(false);
-                      }}
-                      className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      دایره / بیضی
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editor?.chain().focus().insertShape('line', 'transparent', '#2B579A', '').run();
-                        setShowShapeMenu(false);
-                      }}
-                      className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      خط جداکننده
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editor?.chain().focus().insertShape('arrow', 'transparent', '#2B579A', '').run();
-                        setShowShapeMenu(false);
-                      }}
-                      className="block w-full rounded px-2 py-1 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      فلش افقی
-                    </button>
-                  </div>
-                )}
+                <FloatingPopover
+                  open={showShapeMenu}
+                  anchorRef={shapeBtnRef}
+                  onClose={() => setShowShapeMenu(false)}
+                  minWidth={170}
+                  maxWidth={200}
+                  role="menu"
+                  ariaLabel="درج شکل"
+                  className="p-1.5 text-xs space-y-1"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      editor?.chain().focus().insertShape('rectangle', '#e8eef7', '#2B579A', 'کادر مستطیلی').run();
+                      setShowShapeMenu(false);
+                    }}
+                    className="block w-full rounded px-2.5 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    مستطیل
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      editor?.chain().focus().insertShape('rounded', '#ecfdf5', '#047857', 'کادر گرد').run();
+                      setShowShapeMenu(false);
+                    }}
+                    className="block w-full rounded px-2.5 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    مستطیل گوشه‌گرد
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      editor?.chain().focus().insertShape('circle', '#fef3c7', '#d97706', 'دایره').run();
+                      setShowShapeMenu(false);
+                    }}
+                    className="block w-full rounded px-2.5 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    دایره / بیضی
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      editor?.chain().focus().insertShape('line', 'transparent', '#2B579A', '').run();
+                      setShowShapeMenu(false);
+                    }}
+                    className="block w-full rounded px-2.5 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    خط جداکننده
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      editor?.chain().focus().insertShape('arrow', 'transparent', '#2B579A', '').run();
+                      setShowShapeMenu(false);
+                    }}
+                    className="block w-full rounded px-2.5 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    فلش افقی
+                  </button>
+                </FloatingPopover>
               </div>
               <LargeBtn
                 icon={<Square className="h-5 w-5 text-indigo-600" />}

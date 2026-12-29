@@ -217,7 +217,7 @@ export default function PaginatedWorkspace({
     >
       {/* Top Horizontal Ruler (Desktop / Tablet when enabled) */}
       {showRuler && (
-        <div className="sticky top-0 z-20 hidden sm:flex justify-center bg-[#F0F0F0] dark:bg-[#2A2A2A] border-b border-[#D2D2D2] dark:border-slate-700 py-1">
+        <div className="sticky top-0 z-10 hidden sm:flex justify-center bg-[#F0F0F0] dark:bg-[#2A2A2A] border-b border-[#D2D2D2] dark:border-slate-700 py-1">
           <div
             className="relative h-5 select-none overflow-hidden border border-[#C5C5C5] dark:border-slate-600 bg-white dark:bg-slate-800"
             style={{ width: `${Math.round(dims.widthPx * scale)}px` }}

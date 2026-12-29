@@ -37,7 +37,7 @@ async function ensureJalaliDatePickerLoaded(timeZone: string) {
       autoShow: true,
       autoHide: true,
       hideAfterChange: true,
-      zIndex: 9999,
+      zIndex: 10050,
       today,
       days: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
       months: [
@@ -59,7 +59,7 @@ async function ensureJalaliDatePickerLoaded(timeZone: string) {
       window.jalaliDatepicker.startWatch(opts);
       jdpInitialized = true;
     } else {
-      window.jalaliDatepicker.updateOptions({ today, zIndex: 9999, persianDigits: true });
+      window.jalaliDatepicker.updateOptions({ today, zIndex: 10050, persianDigits: true });
     }
   }
 }

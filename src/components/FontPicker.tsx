@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, Upload, Sparkles } from 'lucide-react';
 import type { CustomFontRecord } from '@/types/document';
+import FloatingPopover from '@/components/ui/FloatingPopover';
 import {
   FONT_CATALOG,
   WEIGHT_LABELS,
@@ -41,18 +42,8 @@ export default function FontPicker({
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<'all' | 'persian' | 'classic' | 'english' | 'custom'>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    if (open) document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
 
   const availableWeights = useMemo(
     () => getAvailableWeightsForFont(currentFont, customFonts),
@@ -144,11 +135,15 @@ export default function FontPicker({
   };
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-1">
+    <div className="relative flex items-center gap-1">
       <button
+        ref={triggerBtnRef}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="انتخاب فونت"
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center justify-between gap-1 rounded-sm border border-[#BDBDBD] dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-xs text-slate-800 dark:text-slate-100 hover:border-[#2B579A] transition-colors ${
+        className={`flex items-center justify-between gap-1 rounded-sm border border-[#BDBDBD] dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-xs text-slate-800 dark:text-slate-100 hover:border-[#2B579A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B579A] transition-colors ${
           compact ? 'h-7 w-28' : 'h-[24px] w-36'
         }`}
         title="انتخاب فونت (فارسی، انگلیسی یا فونت سفارشی محلی)"
@@ -156,7 +151,7 @@ export default function FontPicker({
         <span className="truncate" style={{ fontFamily: buildCssFontStack(currentFont) }}>
           {currentFont}
         </span>
-        <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" />
+        <ChevronDown className={`h-3 w-3 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {onSelectWeight && !compact && (
@@ -164,6 +159,7 @@ export default function FontPicker({
           value={availableWeights.includes(currentWeight) ? currentWeight : availableWeights[0] ?? 400}
           onChange={(e) => onSelectWeight(Number(e.target.value))}
           title="وزن واقعی فونت"
+          aria-label="انتخاب وزن فونت"
           className="h-[24px] w-16 rounded-sm border border-[#BDBDBD] dark:border-slate-600 bg-white dark:bg-slate-800 px-1 text-[11px] text-slate-800 dark:text-slate-100 focus:border-[#2B579A] focus:outline-none"
         >
           {availableWeights.map((w) => (
@@ -174,11 +170,17 @@ export default function FontPicker({
         </select>
       )}
 
-      {open && (
-        <div
-          className="absolute right-0 top-full z-50 mt-1 w-80 sm:w-96 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
-          dir="rtl"
-        >
+      <FloatingPopover
+        open={open}
+        anchorRef={triggerBtnRef}
+        onClose={() => setOpen(false)}
+        align="right"
+        minWidth={320}
+        maxWidth={390}
+        role="listbox"
+        ariaLabel="فهرست فونت‌ها"
+        className="overflow-hidden"
+      >
           {/* Search & Tabs */}
           <div className="border-b border-slate-200 dark:border-slate-700 p-2 space-y-2 bg-slate-50 dark:bg-slate-800/70">
             <div className="relative">
@@ -365,8 +367,7 @@ export default function FontPicker({
               وزن انتخاب‌شده فعلی: {WEIGHT_LABELS[currentWeight] ?? currentWeight}
             </div>
           )}
-        </div>
-      )}
+      </FloatingPopover>
     </div>
   );
 }

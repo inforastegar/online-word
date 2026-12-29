@@ -2,7 +2,7 @@
 // Caches static application assets & local fonts for offline use.
 // NEVER touches IndexedDB or LocalStorage during cache upgrades.
 
-const CACHE_VERSION = 'word-online-static-v1.0.1';
+const CACHE_VERSION = 'word-online-static-v1.0.2';
 const RELATIVE_PRECACHE = [
   '',
   'manifest.webmanifest',

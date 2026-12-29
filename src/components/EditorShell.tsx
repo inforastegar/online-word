@@ -86,6 +86,7 @@ import {
   searchPluginKey,
 } from '@/lib/editor/extensions';
 import RibbonToolbar, { type RibbonTabKey } from '@/components/RibbonToolbar';
+import FloatingPopover from '@/components/ui/FloatingPopover';
 import PaginatedWorkspace from '@/components/PaginatedWorkspace';
 import ExportModal from '@/components/Modals/ExportModal';
 import HeaderFooterModal from '@/components/Modals/HeaderFooterModal';
@@ -163,6 +164,8 @@ export default function EditorShell({
   const [tellMeQuery, setTellMeQuery] = useState('');
   const [tellMeOpen, setTellMeOpen] = useState(false);
   const [mobileRibbonOpen, setMobileRibbonOpen] = useState(false);
+  const fileBtnRef = useRef<HTMLButtonElement>(null);
+  const tellMeInputRef = useRef<HTMLInputElement>(null);
 
   // Modals state
   const [exportOpen, setExportOpen] = useState(false);
@@ -741,85 +744,97 @@ export default function EditorShell({
 
         {/* ==================== 2. RIBBON TAB BAR (Exact Word Seamless Style) ==================== */}
         <div className="flex items-end justify-between gap-2 px-1 sm:px-2 pt-0.5 text-xs overflow-x-auto">
-          <div className="flex items-end gap-0.5 shrink-0">
+          <div className="flex items-end gap-0.5 shrink-0" role="tablist" aria-label="تب‌های نوار ابزار">
             {/* File Backstage Tab */}
             <div className="relative">
               <button
+                ref={fileBtnRef}
                 type="button"
+                aria-haspopup="menu"
+                aria-expanded={fileMenuOpen}
                 onClick={() => setFileMenuOpen((v) => !v)}
-                className="rounded-t-xs bg-[#1E3F72] hover:bg-[#17325C] px-3.5 py-1.5 font-semibold text-white transition-colors"
+                className="rounded-t-xs bg-[#1E3F72] hover:bg-[#17325C] px-3.5 py-1.5 font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 فایل
               </button>
 
-              {fileMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setFileMenuOpen(false)}
-                  />
-                  <div className="fixed sm:absolute right-1 top-16 sm:top-full z-50 mt-0.5 w-60 rounded-b-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl py-1.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); onCreateNewDoc(); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <FilePlus className="h-4 w-4 text-[#2B579A]" />
-                      سند جدید (New)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); setImportOpen(true); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <FileUp className="h-4 w-4 text-emerald-700" />
-                      باز کردن فایل (DOCX / TXT / RTF...)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); void persistNow(docRef.current); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <Save className="h-4 w-4 text-[#2B579A]" />
-                      ذخیره محلی در برنامه
-                    </button>
-                    <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); setExportOpen(true); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 font-semibold text-[#2B579A] hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <Download className="h-4 w-4" />
-                      خروجی گرفتن (DOCX / PDF / تصویر...)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); window.print(); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <Printer className="h-4 w-4 text-slate-600" />
-                      چاپ (Print)
-                    </button>
-                    <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); onOpenSettings('privacy'); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                      حریم خصوصی و پشتیبان‌گیری
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setFileMenuOpen(false); onBackHome(); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
-                    >
-                      <Home className="h-4 w-4 text-slate-500" />
-                      بازگشت به صفحه اصلی
-                    </button>
-                  </div>
-                </>
-              )}
+              <FloatingPopover
+                open={fileMenuOpen}
+                anchorRef={fileBtnRef}
+                onClose={() => setFileMenuOpen(false)}
+                align="right"
+                minWidth={240}
+                maxWidth={270}
+                role="menu"
+                ariaLabel="منوی فایل"
+                className="py-1.5 text-xs"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); onCreateNewDoc(); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <FilePlus className="h-4 w-4 text-[#2B579A]" />
+                  سند جدید (New)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); setImportOpen(true); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <FileUp className="h-4 w-4 text-emerald-700" />
+                  باز کردن فایل (DOCX / TXT / RTF...)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); void persistNow(docRef.current); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <Save className="h-4 w-4 text-[#2B579A]" />
+                  ذخیره محلی در برنامه
+                </button>
+                <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); setExportOpen(true); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 font-semibold text-[#2B579A] hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <Download className="h-4 w-4" />
+                  خروجی گرفتن (DOCX / PDF / تصویر...)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); window.print(); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <Printer className="h-4 w-4 text-slate-600" />
+                  چاپ (Print)
+                </button>
+                <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); onOpenSettings('privacy'); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  حریم خصوصی و پشتیبان‌گیری
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setFileMenuOpen(false); onBackHome(); }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 hover:bg-blue-50 dark:hover:bg-slate-800"
+                >
+                  <Home className="h-4 w-4 text-slate-500" />
+                  بازگشت به صفحه اصلی
+                </button>
+              </FloatingPopover>
             </div>
 
             {RIBBON_TABS.map((t) => {
@@ -828,6 +843,8 @@ export default function EditorShell({
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => {
                     setActiveTab(t.id);
                     if (settings.ribbonCollapsed) onUpdateSettings({ ribbonCollapsed: false });
@@ -835,7 +852,7 @@ export default function EditorShell({
                       setMobileRibbonOpen(true);
                     }
                   }}
-                  className={`rounded-t-xs px-3 py-1.5 transition-colors whitespace-nowrap ${
+                  className={`rounded-t-xs px-3 py-1.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                     isActive
                       ? 'bg-[#F3F3F3] dark:bg-[#252526] text-[#2B579A] dark:text-blue-300 font-semibold'
                       : 'text-white/95 hover:bg-white/15'
@@ -852,33 +869,52 @@ export default function EditorShell({
             <div className="relative">
               <Lightbulb className="pointer-events-none absolute right-2 top-1.5 h-3.5 w-3.5 text-amber-200" />
               <input
+                ref={tellMeInputRef}
                 type="text"
+                role="combobox"
+                aria-expanded={tellMeOpen}
+                aria-label="جست‌وجوی سریع ابزارها"
                 value={tellMeQuery}
                 onFocus={() => setTellMeOpen(true)}
-                onBlur={() => setTimeout(() => setTellMeOpen(false), 180)}
-                onChange={(e) => setTellMeQuery(e.target.value)}
+                onChange={(e) => {
+                  setTellMeQuery(e.target.value);
+                  setTellMeOpen(true);
+                }}
                 placeholder="چه کاری می‌خواهید انجام دهید؟..."
                 className="w-56 rounded bg-white/15 py-1 pr-7 pl-2 text-[11px] text-white placeholder-blue-100/80 focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none transition-colors"
               />
-              {tellMeOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-slate-300 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xl py-1 text-xs max-h-64 overflow-y-auto">
-                  {filteredTellMe.map((a, idx) => (
+              <FloatingPopover
+                open={tellMeOpen}
+                anchorRef={tellMeInputRef}
+                onClose={() => setTellMeOpen(false)}
+                align="left"
+                minWidth={260}
+                maxWidth={300}
+                role="listbox"
+                ariaLabel="نتایج جست‌وجوی ابزار"
+                className="py-1 text-xs max-h-64 overflow-y-auto"
+              >
+                {filteredTellMe.length === 0 ? (
+                  <div className="px-3 py-2 text-slate-400 text-center">ابزاری یافت نشد</div>
+                ) : (
+                  filteredTellMe.map((a, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => {
                         a.run();
                         setTellMeQuery('');
                         setTellMeOpen(false);
                       }}
-                      className="block w-full px-3 py-1.5 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
+                      className="block w-full px-3 py-2 text-right hover:bg-blue-50 dark:hover:bg-slate-800"
                     >
                       {a.label}
                     </button>
-                  ))}
-                </div>
-              )}
+                  ))
+                )}
+              </FloatingPopover>
             </div>
           </div>
         </div>
