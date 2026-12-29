@@ -417,12 +417,14 @@ export const DynamicField = Node.create({
   },
 });
 
-// 8. Resizable Image with NodeView
+// 8. Resizable Image with NodeView (supports exact Word px dimensions + responsive % fallback)
 export const ResizableImage = Image.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
       width: { default: '65%' },
+      widthPx: { default: null },
+      heightPx: { default: null },
       align: { default: 'center' },
       wrap: { default: 'inline' },
       borderWidth: { default: 0 },

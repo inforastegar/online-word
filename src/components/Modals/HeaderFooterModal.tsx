@@ -6,9 +6,11 @@ import {
   DEFAULT_FOOTER_SLOT,
   DEFAULT_HEADER_SLOT,
   type HeaderFooterConfig,
+  type HeaderFooterImageItem,
   type HeaderFooterSlotContent,
 } from '@/types/document';
 import { FONT_CATALOG } from '@/lib/fonts';
+import { generateId } from '@/lib/storage';
 import JalaliDateInput from '@/components/JalaliDateInput';
 
 export interface HeaderFooterModalProps {
@@ -79,14 +81,40 @@ export default function HeaderFooterModal({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        updateCurrentSlot({
-          logoDataUrl: reader.result,
-          logoPosition: getCurrentSlot().logoPosition || 'right',
-          logoHeightMm: getCurrentSlot().logoHeightMm || 9,
-        });
+        const dataUrl = reader.result;
+        const img = new Image();
+        img.onload = () => {
+          const naturalRatio = img.height > 0 ? img.width / img.height : 4;
+          const defaultW = Math.min(180, Math.max(25, Math.round((img.width * 25.4) / 96)));
+          const defaultH = Math.max(8, Math.round((defaultW / naturalRatio) * 10) / 10);
+          const existing = getCurrentSlot().images ?? [];
+          const newItem: HeaderFooterImageItem = {
+            id: generateId('hfimg'),
+            dataUrl,
+            widthMm: defaultW,
+            heightMm: defaultH,
+            align: 'center',
+            positioning: 'inline',
+          };
+          updateCurrentSlot({ images: [...existing, newItem] });
+        };
+        img.src = dataUrl;
       }
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const updateSlotImage = (id: string, patch: Partial<HeaderFooterImageItem>) => {
+    const imgs = (getCurrentSlot().images ?? []).map((item) =>
+      item.id === id ? { ...item, ...patch } : item
+    );
+    updateCurrentSlot({ images: imgs });
+  };
+
+  const removeSlotImage = (id: string) => {
+    const imgs = (getCurrentSlot().images ?? []).filter((item) => item.id !== id);
+    updateCurrentSlot({ images: imgs });
   };
 
   const slot = getCurrentSlot();
@@ -338,42 +366,96 @@ export default function HeaderFooterModal({
             </div>
           </div>
 
-          {/* Logo & Styling */}
+          {/* Logo / Header-Footer Images & Styling */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-              <div className="font-semibold">لوگو / تصویر در {tab === 'header' ? 'سربرگ' : 'پابرگ'}:</div>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-slate-300 dark:border-slate-600 px-2.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <ImageIcon className="h-3.5 w-3.5 text-[#2B579A]" />
-                  انتخاب لوگو
+            <div className="rounded border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="font-semibold">تصاویر / لوگو {tab === 'header' ? 'سربرگ' : 'پابرگ'}:</div>
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#2B579A] px-2 py-1 text-[11px] font-medium text-[#2B579A] hover:bg-blue-50 dark:hover:bg-slate-800">
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  افزودن تصویر
                   <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                 </label>
-                {slot.logoDataUrl && (
-                  <>
-                    <select
-                      value={slot.logoPosition || 'right'}
-                      onChange={(e) =>
-                        updateCurrentSlot({
-                          logoPosition: e.target.value as 'right' | 'center' | 'left',
-                        })
-                      }
-                      className="rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1"
-                    >
-                      <option value="right">راست</option>
-                      <option value="center">وسط</option>
-                      <option value="left">چپ</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => updateCurrentSlot({ logoDataUrl: undefined })}
-                      className="rounded p-1 text-red-600 hover:bg-red-50"
-                      title="حذف لوگو"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                )}
               </div>
+
+              {(slot.images ?? []).length > 0 ? (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {(slot.images ?? []).map((img) => (
+                    <div
+                      key={img.id}
+                      className="rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.dataUrl}
+                          alt="پیش‌نمایش"
+                          className="h-8 max-w-[140px] object-contain rounded bg-white border border-slate-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeSlotImage(img.id)}
+                          className="rounded p-1 text-red-600 hover:bg-red-50"
+                          title="حذف تصویر"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 text-[10.5px]">
+                        <div>
+                          <label className="block text-slate-500">عرض (mm)</label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={297}
+                            step={0.5}
+                            value={img.widthMm}
+                            onChange={(e) =>
+                              updateSlotImage(img.id, { widthMm: Number(e.target.value) || img.widthMm })
+                            }
+                            className="w-full rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-1.5 py-0.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-500">ارتفاع (mm)</label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={420}
+                            step={0.5}
+                            value={img.heightMm}
+                            onChange={(e) =>
+                              updateSlotImage(img.id, { heightMm: Number(e.target.value) || img.heightMm })
+                            }
+                            className="w-full rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-1.5 py-0.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-500">تراز</label>
+                          <select
+                            value={img.align}
+                            onChange={(e) =>
+                              updateSlotImage(img.id, {
+                                align: e.target.value as 'right' | 'center' | 'left',
+                              })
+                            }
+                            className="w-full rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-1 py-0.5"
+                          >
+                            <option value="right">راست</option>
+                            <option value="center">وسط</option>
+                            <option value="left">چپ</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-slate-500">
+                  تصاویر سربرگ یا پابرگ فایل‌های Word به‌صورت خودکار با ابعاد واقعی اینجا بارگذاری می‌شوند.
+                </p>
+              )}
+
               <label className="flex items-center gap-2 pt-1">
                 <input
                   type="checkbox"

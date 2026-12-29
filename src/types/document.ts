@@ -26,6 +26,18 @@ export interface PageSetup {
   backgroundColor: string;
 }
 
+export interface HeaderFooterImageItem {
+  id: string;
+  dataUrl: string;
+  widthMm: number;
+  heightMm: number;
+  align: 'right' | 'center' | 'left';
+  positioning: 'inline' | 'anchor-page' | 'anchor-margin';
+  offsetXMm?: number;
+  offsetYMm?: number;
+  behindDoc?: boolean;
+}
+
 export interface HeaderFooterSlotContent {
   rightText: string;
   centerText: string;
@@ -33,6 +45,7 @@ export interface HeaderFooterSlotContent {
   logoDataUrl?: string;
   logoPosition?: 'right' | 'center' | 'left';
   logoHeightMm?: number;
+  images?: HeaderFooterImageItem[];
   showDivider: boolean;
   dividerColor: string;
   fontFamily: string;

@@ -22,28 +22,39 @@ export default function ImageNodeView({
     src,
     alt = '',
     width = '65%',
+    widthPx = null,
+    heightPx = null,
     align = 'center',
     wrap = 'inline',
     borderWidth = 0,
     borderColor = '#cbd5e1',
   } = node.attrs;
 
+  const hasExactPx = typeof widthPx === 'number' && widthPx > 0;
+  const hasExactHeight = typeof heightPx === 'number' && heightPx > 0;
+
   const startResize = (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const img = imgRef.current;
     if (!img) return;
-    const parentWidth = img.parentElement?.parentElement?.clientWidth || 600;
+    const parentWidth = img.closest('.ProseMirror')?.clientWidth || 600;
     const startX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const startWidth = img.getBoundingClientRect().width;
+    const rect = img.getBoundingClientRect();
+    const startWidth = rect.width;
+    const aspectRatio = rect.height > 0 ? rect.width / rect.height : 1;
 
     const onMove = (ev: MouseEvent | TouchEvent) => {
       const currX = 'touches' in ev ? ev.touches[0].clientX : ev.clientX;
-      // In RTL, dragging left increases width on the left handle, dragging right decreases
       const delta = startX - currX;
-      const newPx = Math.max(80, Math.min(parentWidth, startWidth + delta));
+      const newPx = Math.round(Math.max(48, Math.min(parentWidth, startWidth + delta)));
+      const newHeightPx = Math.round(newPx / aspectRatio);
       const pct = Math.round((newPx / parentWidth) * 100);
-      updateAttributes({ width: `${Math.max(15, Math.min(100, pct))}%` });
+      updateAttributes({
+        widthPx: newPx,
+        heightPx: newHeightPx,
+        width: `${Math.max(10, Math.min(100, pct))}%`,
+      });
     };
 
     const onUp = () => {
@@ -59,11 +70,27 @@ export default function ImageNodeView({
     window.addEventListener('touchend', onUp);
   };
 
+  const resolvedWidthCss = hasExactPx ? `${widthPx}px` : width;
+
   const containerStyle: React.CSSProperties =
     wrap === 'float-right'
-      ? { float: 'right', marginLeft: '14px', marginBottom: '8px', width }
+      ? {
+          float: 'right',
+          marginLeft: '14px',
+          marginBottom: '8px',
+          marginTop: '4px',
+          width: resolvedWidthCss,
+          maxWidth: '100%',
+        }
       : wrap === 'float-left'
-        ? { float: 'left', marginRight: '14px', marginBottom: '8px', width }
+        ? {
+            float: 'left',
+            marginRight: '14px',
+            marginBottom: '8px',
+            marginTop: '4px',
+            width: resolvedWidthCss,
+            maxWidth: '100%',
+          }
         : {
             display: 'flex',
             justifyContent:
@@ -72,8 +99,23 @@ export default function ImageNodeView({
                 : align === 'left'
                   ? 'flex-end'
                   : 'center',
-            margin: '8px 0',
+            margin: '6px 0',
+            width: '100%',
           };
+
+  const innerBoxStyle: React.CSSProperties =
+    wrap === 'inline'
+      ? { width: resolvedWidthCss, maxWidth: '100%' }
+      : { width: '100%', maxWidth: '100%' };
+
+  const imgStyle: React.CSSProperties = {
+    border: borderWidth ? `${borderWidth}px solid ${borderColor}` : 'none',
+    width: '100%',
+    height: hasExactPx && hasExactHeight ? 'auto' : 'auto',
+    aspectRatio:
+      hasExactPx && hasExactHeight ? `${widthPx} / ${heightPx}` : undefined,
+    objectFit: 'contain',
+  };
 
   return (
     <NodeViewWrapper
@@ -86,22 +128,19 @@ export default function ImageNodeView({
         className={`relative inline-block transition-all ${
           selected ? 'ring-2 ring-[#2B579A] ring-offset-1' : ''
         }`}
-        style={{ width: wrap === 'inline' ? width : '100%' }}
+        style={innerBoxStyle}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={imgRef}
           src={src}
           alt={alt}
-          className="block w-full h-auto rounded-sm"
-          style={{
-            border: borderWidth ? `${borderWidth}px solid ${borderColor}` : 'none',
-          }}
+          className="block rounded-xs"
+          style={imgStyle}
         />
 
         {selected && (
           <>
-            {/* Corner resize handle */}
             <div
               onMouseDown={startResize}
               onTouchStart={startResize}
@@ -109,7 +148,6 @@ export default function ImageNodeView({
               className="absolute -bottom-1.5 -left-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-sm border border-white bg-[#2B579A] shadow"
             />
 
-            {/* Floating mini toolbar */}
             <div
               contentEditable={false}
               className="absolute -top-9 right-0 z-20 flex items-center gap-1 rounded border border-slate-300 bg-white/95 px-1.5 py-1 text-slate-700 shadow-md backdrop-blur"
@@ -143,7 +181,12 @@ export default function ImageNodeView({
                 type="button"
                 onClick={() =>
                   updateAttributes({
-                    wrap: wrap === 'float-right' ? 'float-left' : wrap === 'float-left' ? 'inline' : 'float-right',
+                    wrap:
+                      wrap === 'float-right'
+                        ? 'float-left'
+                        : wrap === 'float-left'
+                          ? 'inline'
+                          : 'float-right',
                   })
                 }
                 className={`rounded p-1 hover:bg-slate-100 ${wrap !== 'inline' ? 'bg-blue-100 text-[#2B579A]' : ''}`}

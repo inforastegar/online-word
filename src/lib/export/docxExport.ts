@@ -372,6 +372,23 @@ function buildHeaderFooterParagraph(
   const colorHex = parseColorHex(slot.color) || '475569';
   const sizeHp = ptToHalfPoints(slot.fontSize || 9);
 
+  // Export imported / custom header-footer images with exact physical dimensions
+  for (const hfImg of slot.images ?? []) {
+    const img = dataUrlToUint8Array(hfImg.dataUrl);
+    if (img) {
+      children.push(
+        new ImageRun({
+          type: img.type,
+          data: img.bytes,
+          transformation: {
+            width: Math.max(16, Math.round(hfImg.widthMm * 3.7795)),
+            height: Math.max(10, Math.round(hfImg.heightMm * 3.7795)),
+          },
+        })
+      );
+    }
+  }
+
   if (slot.logoDataUrl) {
     const img = dataUrlToUint8Array(slot.logoDataUrl);
     if (img) {
@@ -493,9 +510,11 @@ function convertNodesToDocxBlocks(
     if (node.type === 'image' && typeof node.attrs?.src === 'string') {
       const imgData = dataUrlToUint8Array(node.attrs.src);
       if (imgData) {
+        const exactW = Number(node.attrs.widthPx || 0);
+        const exactH = Number(node.attrs.heightPx || 0);
         const widthPct = parseInt(String(node.attrs.width || '65'), 10) || 65;
-        const pxWidth = Math.round((540 * Math.min(100, Math.max(15, widthPct))) / 100);
-        const pxHeight = Math.round(pxWidth * 0.65);
+        const pxWidth = exactW > 0 ? Math.min(640, exactW) : Math.round((540 * Math.min(100, Math.max(15, widthPct))) / 100);
+        const pxHeight = exactH > 0 ? Math.round((exactH / (exactW || pxWidth)) * pxWidth) : Math.round(pxWidth * 0.65);
         blocks.push(
           new Paragraph({
             alignment: mapAlignment(node.attrs.align, doc.defaultDirection),

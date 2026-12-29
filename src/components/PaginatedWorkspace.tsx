@@ -335,17 +335,105 @@ export default function PaginatedWorkspace({
                 const headerSegs = renderSlotSegments(headerSlot, pageIdx + 1, pageCount, doc, timeZone);
                 const footerSegs = renderSlotSegments(footerSlot, pageIdx + 1, pageCount, doc, timeZone);
 
+                const headerImages = headerSlot.images ?? [];
+                const footerImages = footerSlot.images ?? [];
+
+                // Page-anchored / full-page letterhead graphics (including behindDoc watermarks/letterheads)
+                const pageAnchoredHeaderImgs = headerImages.filter(
+                  (img) => img.positioning === 'anchor-page' || img.behindDoc
+                );
+                const inlineHeaderImgs = headerImages.filter(
+                  (img) => img.positioning !== 'anchor-page' && !img.behindDoc
+                );
+                const pageAnchoredFooterImgs = footerImages.filter(
+                  (img) => img.positioning === 'anchor-page' || img.behindDoc
+                );
+                const inlineFooterImgs = footerImages.filter(
+                  (img) => img.positioning !== 'anchor-page' && !img.behindDoc
+                );
+
                 return (
                   <div
                     key={pageIdx}
                     data-word-page-sheet={pageIdx + 1}
-                    className="relative shadow-[0_1px_5px_rgba(0,0,0,0.22)] border border-[#CFCFCF] dark:border-slate-700"
+                    className="relative overflow-hidden shadow-[0_1px_5px_rgba(0,0,0,0.22)] border border-[#CFCFCF] dark:border-slate-700"
                     style={{
                       width: `${dims.widthPx}px`,
                       height: `${dims.heightPx}px`,
                       backgroundColor: doc.pageSetup.backgroundColor || '#ffffff',
                     }}
                   >
+                    {/* Exact Page-Anchored Header Images / Full-Page Letterheads */}
+                    {doc.headerFooter.enabled &&
+                      pageAnchoredHeaderImgs.map((img) => {
+                        const wPx = Math.round(img.widthMm * MM_TO_PX);
+                        const hPx = Math.round(img.heightMm * MM_TO_PX);
+                        const leftPx =
+                          typeof img.offsetXMm === 'number'
+                            ? Math.round(img.offsetXMm * MM_TO_PX)
+                            : img.align === 'center'
+                              ? Math.round((dims.widthPx - wPx) / 2)
+                              : img.align === 'right'
+                                ? Math.max(0, dims.widthPx - wPx)
+                                : 0;
+                        const topPx =
+                          typeof img.offsetYMm === 'number'
+                            ? Math.round(img.offsetYMm * MM_TO_PX)
+                            : 0;
+                        return (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={img.id}
+                            src={img.dataUrl}
+                            alt="تصویر سربرگ"
+                            className="pointer-events-none absolute select-none"
+                            style={{
+                              left: `${leftPx}px`,
+                              top: `${topPx}px`,
+                              width: `${wPx}px`,
+                              height: `${hPx}px`,
+                              objectFit: 'fill',
+                              zIndex: img.behindDoc ? 0 : 1,
+                            }}
+                          />
+                        );
+                      })}
+
+                    {/* Exact Page-Anchored Footer Images */}
+                    {doc.headerFooter.enabled &&
+                      pageAnchoredFooterImgs.map((img) => {
+                        const wPx = Math.round(img.widthMm * MM_TO_PX);
+                        const hPx = Math.round(img.heightMm * MM_TO_PX);
+                        const leftPx =
+                          typeof img.offsetXMm === 'number'
+                            ? Math.round(img.offsetXMm * MM_TO_PX)
+                            : img.align === 'center'
+                              ? Math.round((dims.widthPx - wPx) / 2)
+                              : img.align === 'right'
+                                ? Math.max(0, dims.widthPx - wPx)
+                                : 0;
+                        const hasTopOffset = typeof img.offsetYMm === 'number' && img.offsetYMm > 20;
+                        return (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={img.id}
+                            src={img.dataUrl}
+                            alt="تصویر پابرگ"
+                            className="pointer-events-none absolute select-none"
+                            style={{
+                              left: `${leftPx}px`,
+                              ...(hasTopOffset
+                                ? { top: `${Math.round((img.offsetYMm ?? 0) * MM_TO_PX)}px` }
+                                : { bottom: `${Math.max(0, Math.round((img.offsetYMm ?? 0) * MM_TO_PX))}px` }),
+                              width: `${wPx}px`,
+                              height: `${hPx}px`,
+                              objectFit: 'fill',
+                              zIndex: img.behindDoc ? 0 : 1,
+                            }}
+                          />
+                        );
+                      })}
+
                     {/* Subtle Margin Crop Marks (classic Word look) */}
                     <div
                       className="pointer-events-none absolute border-t border-r border-slate-300/70 w-3 h-3"
@@ -383,49 +471,90 @@ export default function PaginatedWorkspace({
                     >
                       {doc.headerFooter.enabled ? (
                         <div
-                          className="grid grid-cols-3 items-center gap-2 pb-1.5"
+                          className="pb-1.5 space-y-1"
                           style={{
                             borderBottom: headerSlot.showDivider
                               ? `1px solid ${headerSlot.dividerColor || '#cbd5e1'}`
                               : 'none',
                           }}
                         >
-                          <div className="flex items-center gap-2 justify-start text-right">
-                            {headerSlot.logoDataUrl && headerSlot.logoPosition === 'right' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={headerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                            <span>{headerSegs.right.join(' • ')}</span>
-                          </div>
-                          <div className="flex items-center gap-2 justify-center text-center">
-                            {headerSlot.logoDataUrl && headerSlot.logoPosition === 'center' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={headerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                            <span>{headerSegs.center.join(' • ')}</span>
-                          </div>
-                          <div className="flex items-center gap-2 justify-end text-left">
-                            <span>{headerSegs.left.join(' • ')}</span>
-                            {headerSlot.logoDataUrl && headerSlot.logoPosition === 'left' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={headerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                          </div>
+                          {inlineHeaderImgs.length > 0 && (
+                            <div className="space-y-1">
+                              {inlineHeaderImgs.map((img) => {
+                                const wPx = Math.round(img.widthMm * MM_TO_PX);
+                                const hPx = Math.round(img.heightMm * MM_TO_PX);
+                                return (
+                                  <div
+                                    key={img.id}
+                                    className="flex w-full"
+                                    style={{
+                                      justifyContent:
+                                        img.align === 'right'
+                                          ? 'flex-start'
+                                          : img.align === 'left'
+                                            ? 'flex-end'
+                                            : 'center',
+                                    }}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={img.dataUrl}
+                                      alt="تصویر سربرگ"
+                                      style={{
+                                        width: `${wPx}px`,
+                                        height: `${hPx}px`,
+                                        maxWidth: '100%',
+                                        objectFit: 'contain',
+                                      }}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {(headerSegs.right.length > 0 ||
+                            headerSegs.center.length > 0 ||
+                            headerSegs.left.length > 0 ||
+                            headerSlot.logoDataUrl) && (
+                            <div className="grid grid-cols-3 items-center gap-2">
+                              <div className="flex items-center gap-2 justify-start text-right">
+                                {headerSlot.logoDataUrl && headerSlot.logoPosition === 'right' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={headerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                                <span>{headerSegs.right.join(' • ')}</span>
+                              </div>
+                              <div className="flex items-center gap-2 justify-center text-center">
+                                {headerSlot.logoDataUrl && headerSlot.logoPosition === 'center' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={headerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                                <span>{headerSegs.center.join(' • ')}</span>
+                              </div>
+                              <div className="flex items-center gap-2 justify-end text-left">
+                                <span>{headerSegs.left.join(' • ')}</span>
+                                {headerSlot.logoDataUrl && headerSlot.logoPosition === 'left' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={headerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(headerSlot.logoHeightMm || 9) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div className="opacity-0 group-hover:opacity-100 text-[10px] text-slate-400 text-center border border-dashed border-slate-300 rounded py-0.5">
@@ -453,49 +582,90 @@ export default function PaginatedWorkspace({
                     >
                       {doc.headerFooter.enabled ? (
                         <div
-                          className="grid grid-cols-3 items-center gap-2 pt-1.5"
+                          className="pt-1.5 space-y-1"
                           style={{
                             borderTop: footerSlot.showDivider
                               ? `1px solid ${footerSlot.dividerColor || '#cbd5e1'}`
                               : 'none',
                           }}
                         >
-                          <div className="flex items-center gap-2 justify-start text-right">
-                            {footerSlot.logoDataUrl && footerSlot.logoPosition === 'right' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={footerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                            <span>{footerSegs.right.join(' • ')}</span>
-                          </div>
-                          <div className="flex items-center gap-2 justify-center text-center">
-                            {footerSlot.logoDataUrl && footerSlot.logoPosition === 'center' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={footerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                            <span>{footerSegs.center.join(' • ')}</span>
-                          </div>
-                          <div className="flex items-center gap-2 justify-end text-left">
-                            <span>{footerSegs.left.join(' • ')}</span>
-                            {footerSlot.logoDataUrl && footerSlot.logoPosition === 'left' && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={footerSlot.logoDataUrl}
-                                alt="لوگو"
-                                style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
-                                className="w-auto object-contain"
-                              />
-                            )}
-                          </div>
+                          {inlineFooterImgs.length > 0 && (
+                            <div className="space-y-1">
+                              {inlineFooterImgs.map((img) => {
+                                const wPx = Math.round(img.widthMm * MM_TO_PX);
+                                const hPx = Math.round(img.heightMm * MM_TO_PX);
+                                return (
+                                  <div
+                                    key={img.id}
+                                    className="flex w-full"
+                                    style={{
+                                      justifyContent:
+                                        img.align === 'right'
+                                          ? 'flex-start'
+                                          : img.align === 'left'
+                                            ? 'flex-end'
+                                            : 'center',
+                                    }}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={img.dataUrl}
+                                      alt="تصویر پابرگ"
+                                      style={{
+                                        width: `${wPx}px`,
+                                        height: `${hPx}px`,
+                                        maxWidth: '100%',
+                                        objectFit: 'contain',
+                                      }}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {(footerSegs.right.length > 0 ||
+                            footerSegs.center.length > 0 ||
+                            footerSegs.left.length > 0 ||
+                            footerSlot.logoDataUrl) && (
+                            <div className="grid grid-cols-3 items-center gap-2">
+                              <div className="flex items-center gap-2 justify-start text-right">
+                                {footerSlot.logoDataUrl && footerSlot.logoPosition === 'right' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={footerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                                <span>{footerSegs.right.join(' • ')}</span>
+                              </div>
+                              <div className="flex items-center gap-2 justify-center text-center">
+                                {footerSlot.logoDataUrl && footerSlot.logoPosition === 'center' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={footerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                                <span>{footerSegs.center.join(' • ')}</span>
+                              </div>
+                              <div className="flex items-center gap-2 justify-end text-left">
+                                <span>{footerSegs.left.join(' • ')}</span>
+                                {footerSlot.logoDataUrl && footerSlot.logoPosition === 'left' && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={footerSlot.logoDataUrl}
+                                    alt="لوگو"
+                                    style={{ height: `${(footerSlot.logoHeightMm || 8) * MM_TO_PX}px` }}
+                                    className="w-auto object-contain"
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div className="opacity-0 group-hover:opacity-100 text-[10px] text-slate-400 text-center border border-dashed border-slate-300 rounded py-0.5">

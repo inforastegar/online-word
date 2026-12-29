@@ -365,9 +365,18 @@ export async function generateVectorPdfBlob(
           if (b64) {
             const bytes = base64ToArrayBuffer(b64);
             const embeddedImg = isPng ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+            const exactPxW = Number(node.attrs.widthPx || 0);
+            const exactPxH = Number(node.attrs.heightPx || 0);
             const widthPct = Math.min(100, Math.max(15, parseInt(String(node.attrs.width || '65'), 10) || 65));
-            const drawW = (contentWidth * widthPct) / 100;
-            const drawH = Math.min(pageHeight - mTop - mBottom - 20, (embeddedImg.height / embeddedImg.width) * drawW);
+            const drawW =
+              exactPxW > 0
+                ? Math.min(contentWidth, (exactPxW * 72) / 96)
+                : (contentWidth * widthPct) / 100;
+            const naturalH =
+              exactPxW > 0 && exactPxH > 0
+                ? (exactPxH / exactPxW) * drawW
+                : (embeddedImg.height / embeddedImg.width) * drawW;
+            const drawH = Math.min(pageHeight - mTop - mBottom - 20, naturalH);
             ensureSpace(drawH + 12);
             const align = node.attrs.align || 'center';
             const imgX =
@@ -619,9 +628,42 @@ export async function generateVectorPdfBlob(
     const headerDist = doc.pageSetup.headerDistance * MM_TO_PT;
     const footerDist = doc.pageSetup.footerDistance * MM_TO_PT;
 
-    pages.forEach((page, pageIdx) => {
+    for (let pageIdx = 0; pageIdx < pages.length; pageIdx += 1) {
+      const page = pages[pageIdx];
       const hSlot = resolvePdfSlot(doc, 'header', pageIdx);
       const fSlot = resolvePdfSlot(doc, 'footer', pageIdx);
+
+      const drawSlotImages = async (slot: HeaderFooterSlotContent, isHeader: boolean) => {
+        for (const hfImg of slot.images ?? []) {
+          try {
+            const isPng = hfImg.dataUrl.startsWith('data:image/png');
+            const b64 = hfImg.dataUrl.split(',')[1];
+            if (!b64) continue;
+            const emb = isPng
+              ? await pdfDoc.embedPng(base64ToArrayBuffer(b64))
+              : await pdfDoc.embedJpg(base64ToArrayBuffer(b64));
+            const drawW = hfImg.widthMm * MM_TO_PT;
+            const drawH = hfImg.heightMm * MM_TO_PT;
+            const x =
+              typeof hfImg.offsetXMm === 'number'
+                ? hfImg.offsetXMm * MM_TO_PT
+                : hfImg.align === 'center'
+                  ? (pageWidth - drawW) / 2
+                  : hfImg.align === 'right'
+                    ? Math.max(0, pageWidth - mRight - drawW)
+                    : mLeft;
+            const y =
+              hfImg.positioning === 'anchor-page' && typeof hfImg.offsetYMm === 'number'
+                ? pageHeight - hfImg.offsetYMm * MM_TO_PT - drawH
+                : isHeader
+                  ? pageHeight - headerDist - drawH
+                  : footerDist;
+            page.drawImage(emb, { x, y, width: drawW, height: drawH });
+          } catch {
+            // skip malformed image
+          }
+        }
+      };
 
       const drawSlot = (slot: HeaderFooterSlotContent, yBase: number, isHeader: boolean) => {
         const parts: string[] = [];
@@ -665,9 +707,11 @@ export async function generateVectorPdfBlob(
         }
       };
 
+      await drawSlotImages(hSlot, true);
+      await drawSlotImages(fSlot, false);
       drawSlot(hSlot, pageHeight - headerDist - 12, true);
       drawSlot(fSlot, footerDist + 6, false);
-    });
+    }
   }
 
   const pdfBytes = await pdfDoc.save();
