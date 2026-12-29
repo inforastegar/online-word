@@ -1,0 +1,313 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css";
+
+/* Core UI local font (Vazirmatn Regular & Bold) — zero external CDN */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/vazirmatn/Vazirmatn-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/vazirmatn/Vazirmatn-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/vazirmatn/Vazirmatn-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #f3f3f3;
+    color: #111827;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Word Editor Content Typography & Elements */
+.word-editor-surface .ProseMirror {
+  outline: none;
+  line-height: 1.8;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.word-editor-surface .ProseMirror p {
+  margin-top: 0;
+  margin-bottom: 0.45em;
+}
+
+.word-editor-surface .ProseMirror h1 {
+  font-size: 1.55em;
+  font-weight: 700;
+  color: #2b579a;
+  margin-top: 0.7em;
+  margin-bottom: 0.4em;
+  line-height: 1.45;
+}
+
+.word-editor-surface .ProseMirror h2 {
+  font-size: 1.28em;
+  font-weight: 700;
+  color: #2b579a;
+  margin-top: 0.65em;
+  margin-bottom: 0.35em;
+  line-height: 1.45;
+}
+
+.word-editor-surface .ProseMirror h3 {
+  font-size: 1.12em;
+  font-weight: 600;
+  color: #1f4e79;
+  margin-top: 0.55em;
+  margin-bottom: 0.3em;
+}
+
+.word-editor-surface .ProseMirror ul {
+  list-style-type: disc;
+  padding-inline-start: 1.6em;
+  margin: 0.4em 0;
+}
+
+.word-editor-surface .ProseMirror ol {
+  list-style-type: decimal;
+  padding-inline-start: 1.6em;
+  margin: 0.4em 0;
+}
+
+.word-editor-surface .ProseMirror blockquote {
+  border-inline-start: 3px solid #2b579a;
+  padding-inline-start: 12px;
+  margin: 8px 0;
+  color: #374151;
+  font-style: italic;
+}
+
+.word-editor-surface .ProseMirror a {
+  color: #0563c1;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.word-editor-surface .ProseMirror hr {
+  border: none;
+  border-top: 1.5px solid #cbd5e1;
+  margin: 14px 0;
+}
+
+/* Word Tables (Full RTL/LTR + Resizable + Cell Shading) */
+.word-editor-surface .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  table-layout: fixed;
+  overflow: hidden;
+}
+
+.word-editor-surface .ProseMirror th,
+.word-editor-surface .ProseMirror td {
+  border: 1px solid #94a3b8;
+  padding: 6px 8px;
+  vertical-align: top;
+  position: relative;
+  min-width: 40px;
+}
+
+.word-editor-surface .ProseMirror th {
+  background-color: #e8eef7;
+  font-weight: 700;
+}
+
+.word-editor-surface .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(43, 87, 154, 0.16);
+  pointer-events: none;
+}
+
+.word-editor-surface .ProseMirror .column-resize-handle {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: #2b579a;
+  cursor: col-resize;
+  z-index: 10;
+}
+
+/* Placeholder */
+.word-editor-surface .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: right;
+  color: #9ca3af;
+  pointer-events: none;
+  height: 0;
+}
+
+/* Page Break & Section Break visuals */
+.word-page-break,
+.word-section-break {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 18px 0;
+  border-top: 1.5px dashed #94a3b8;
+  user-select: none;
+}
+
+.word-page-break-label,
+.word-section-break-label {
+  position: relative;
+  top: -10px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 9.5px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+}
+
+.word-dynamic-field {
+  background: rgba(43, 87, 154, 0.08);
+  border-bottom: 1px dotted #2b579a;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+.word-footnote-ref {
+  color: #2b579a;
+  font-weight: 700;
+  font-size: 0.78em;
+  margin: 0 1px;
+}
+
+.word-bookmark-pill {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.8em;
+  margin: 0 2px;
+}
+
+.word-math-formula {
+  display: inline-block;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: 'Cambria', 'Caladea', Georgia, serif;
+  font-style: italic;
+  margin: 0 3px;
+}
+
+.word-toc-block {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+
+.word-toc-title {
+  font-weight: 700;
+  color: #2b579a;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+/* Search & Comment highlights */
+.word-search-match {
+  background-color: #fde047;
+  color: #111827;
+  border-radius: 2px;
+}
+
+.word-search-match-active {
+  background-color: #f97316;
+  color: #ffffff;
+  border-radius: 2px;
+}
+
+.word-comment-highlight {
+  background-color: rgba(251, 191, 36, 0.35);
+  border-bottom: 2px solid #d97706;
+}
+
+/* Formatting marks (Pilcrow ¶) */
+.show-formatting-marks .ProseMirror p::after,
+.show-formatting-marks .ProseMirror h1::after,
+.show-formatting-marks .ProseMirror h2::after,
+.show-formatting-marks .ProseMirror h3::after {
+  content: ' ¶';
+  color: #60a5fa;
+  font-weight: 400;
+  font-size: 0.85em;
+  user-select: none;
+}
+
+/* JalaliDatePicker Persian UI refinements */
+jdp-container {
+  font-family: 'Vazirmatn', system-ui, sans-serif !important;
+  direction: rtl;
+}
+
+/* Clean Print / Browser Save-as-PDF Stylesheet */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  [data-word-pages-root="true"] {
+    transform: none !important;
+    width: auto !important;
+    min-height: auto !important;
+  }
+
+  [data-word-page-sheet] {
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .word-page-break {
+    page-break-after: always;
+    break-after: page;
+    border: none !important;
+    margin: 0 !important;
+  }
+
+  .word-page-break-label {
+    display: none !important;
+  }
+}
