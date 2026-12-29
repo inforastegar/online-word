@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Download, RefreshCw, WifiOff, X } from 'lucide-react';
+import { withBasePath } from '@/lib/assetPath';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -32,7 +33,7 @@ export default function PwaManager() {
     // Register local Service Worker for offline caching & PWA
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
-        .register('/sw.js')
+        .register(withBasePath('/sw.js'))
         .then((reg) => {
           reg.addEventListener('updatefound', () => {
             const newWorker = reg.installing;

@@ -1,23 +1,25 @@
-// Word Online Local-First PWA Service Worker
+// Word Online Local-First PWA Service Worker (works on both root '/' and subpath '/online-word/')
 // Caches static application assets & local fonts for offline use.
 // NEVER touches IndexedDB or LocalStorage during cache upgrades.
 
-const CACHE_VERSION = 'word-online-static-v1';
-const CORE_PRECACHE = [
-  '/',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon.svg',
-  '/fonts/vazirmatn/Vazirmatn-400.woff2',
-  '/fonts/vazirmatn/Vazirmatn-700.woff2',
-  '/fonts/vazirmatn/Vazirmatn-400.ttf',
-  '/fonts/vazirmatn/Vazirmatn-700.ttf',
+const CACHE_VERSION = 'word-online-static-v1.0.1';
+const RELATIVE_PRECACHE = [
+  '',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon.svg',
+  'fonts/vazirmatn/Vazirmatn-400.woff2',
+  'fonts/vazirmatn/Vazirmatn-700.woff2',
+  'fonts/vazirmatn/Vazirmatn-400.ttf',
+  'fonts/vazirmatn/Vazirmatn-700.ttf',
 ];
 
 self.addEventListener('install', (event) => {
+  const scope = self.registration.scope;
+  const urls = RELATIVE_PRECACHE.map((rel) => new URL(rel, scope).href);
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(CORE_PRECACHE)).catch(() => {})
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(urls)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -40,11 +42,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Only cache same-origin static assets (never proxy third-party origins)
   if (url.origin !== self.location.origin) return;
 
   // Cache-first for local fonts and icons
-  if (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname.includes('/fonts/') || url.pathname.includes('/icons/')) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;

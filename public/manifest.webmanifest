@@ -2,8 +2,8 @@
   "name": "ورد آنلاین — ویرایشگر حرفه‌ای اسناد فارسی",
   "short_name": "ورد آنلاین",
   "description": "ویرایشگر حرفه‌ای اسناد فارسی و انگلیسی با ذخیره‌سازی کاملاً محلی، خروجی استاندارد DOCX و PDF، تقویم شمسی و قابلیت کار آفلاین.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "dir": "rtl",
@@ -13,19 +13,19 @@
   "categories": ["productivity", "office", "utilities"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon.svg",
+      "src": "./icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

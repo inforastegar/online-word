@@ -1,4 +1,5 @@
 import type { CustomFontRecord, FontCatalogItem } from '@/types/document';
+import { withBasePath } from '@/lib/assetPath';
 
 export const WEIGHT_LABELS: Record<number, string> = {
   100: 'نازک (Thin - 100)',
@@ -497,7 +498,7 @@ export function ensureFontLoaded(familyName: string): void {
     for (const fam of targetFamilies) {
       rules.push(`@font-face {
   font-family: '${fam}';
-  src: url('${w.woff2Path}') format('woff2');
+  src: url('${withBasePath(w.woff2Path)}') format('woff2');
   font-weight: ${w.weight};
   font-style: ${w.style ?? 'normal'};
   font-display: swap;
@@ -620,13 +621,25 @@ export function parseFontFileFormat(
 export function getPdfTtfPathForFont(familyName: string): { regular: string; bold: string } {
   const lower = familyName.toLowerCase();
   if (lower.includes('sahel') || lower.includes('roya')) {
-    return { regular: '/fonts/sahel/Sahel-400.ttf', bold: '/fonts/sahel/Sahel-700.ttf' };
+    return {
+      regular: withBasePath('/fonts/sahel/Sahel-400.ttf'),
+      bold: withBasePath('/fonts/sahel/Sahel-700.ttf'),
+    };
   }
   if (lower.includes('shabnam') || lower.includes('homa')) {
-    return { regular: '/fonts/shabnam/Shabnam-400.ttf', bold: '/fonts/shabnam/Shabnam-700.ttf' };
+    return {
+      regular: withBasePath('/fonts/shabnam/Shabnam-400.ttf'),
+      bold: withBasePath('/fonts/shabnam/Shabnam-700.ttf'),
+    };
   }
   if (lower.includes('samim') || lower.includes('koodak')) {
-    return { regular: '/fonts/samim/Samim-400.ttf', bold: '/fonts/samim/Samim-700.ttf' };
+    return {
+      regular: withBasePath('/fonts/samim/Samim-400.ttf'),
+      bold: withBasePath('/fonts/samim/Samim-700.ttf'),
+    };
   }
-  return { regular: '/fonts/vazirmatn/Vazirmatn-400.ttf', bold: '/fonts/vazirmatn/Vazirmatn-700.ttf' };
+  return {
+    regular: withBasePath('/fonts/vazirmatn/Vazirmatn-400.ttf'),
+    bold: withBasePath('/fonts/vazirmatn/Vazirmatn-700.ttf'),
+  };
 }

@@ -1,6 +1,6 @@
 {
   "name": "online-word",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.js",
   "scripts": {
     "prepare-assets": "node scripts/prepare-assets.mjs",
